@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evacuation planner · Vagif Ismayilov</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;background:#091424;color:#edf6ff;padding:5vw;font:16px/1.6 system-ui}small{font:12px monospace;letter-spacing:.16em;color:#73edce}h1{font-size:clamp(38px,5.6vw,72px);line-height:1.08;letter-spacing:-.055em;margin:22px 0 40px}main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(230px,1fr);gap:5%;align-items:start}canvas,#view{width:100%;background:#11253a;display:block;border:1px solid #29405b;border-radius:16px}canvas{touch-action:none}section{min-width:0}p{color:#b8cbe1}input,button,select{border:1px solid #3a5874;background:#162c44;color:inherit;padding:11px 14px;font:inherit;border-radius:9px;max-width:100%;margin:5px 3px 5px 0}button{cursor:pointer}button:hover{color:#73edce}button:first-of-type{background:#73edce;color:#102032;border-color:#73edce;font-weight:650}input[type=range]{display:block;width:100%;accent-color:#73edce}output{display:block;padding:16px 0;font:15px/1.7 monospace;color:#ffe395;white-space:pre-line;overflow-wrap:anywhere}#view{padding:18px;overflow-wrap:anywhere}img,video{max-width:100%}label{display:block}#view img{width:48%;margin:1%;border-radius:6px}a{color:#73edce}@media(max-width:690px){main{display:block}section{margin-top:20px}h1{margin:14px 0 20px}}
+</style><small>VAGIF ISMAYILOV　 /　 PYTHON　 /　 ROUTE PLANNING</small><h1>Evacuation planner</h1>
+<main><canvas id="board" width="640" height="460"></canvas><section><p>The courier carries five coins. Click blue tiles to place or remove teleport traps. The competition bot recalculates its next route toward the exit.</p><button id="go">Replay</button><button id="reset">Clear traps</button><p>Mint · courier<br>Coral · trap<br>Gold · evacuation</p><output id="status" aria-live="polite"></output></section></main>
+<script>
+const $=id=>document.getElementById(id),statusText=text=>$("status").textContent=text;
+const board=$("board"),ctx=board?.getContext("2d");
+async function data(args){
+ const r=await fetch("/data?"+new URLSearchParams(args),{headers:{"X-Demo":"local"}});
+ if(!r.ok)throw Error("Could not load this example. Check the local server.");
+ return r.json();
+}
+window.addEventListener("unhandledrejection",e=>statusText(e.reason.message));
+
+let traps=1<<15,route=[],timer,revision=0;
+function draw(k){
+ ctx.clearRect(0,0,640,640);
+ for(let i=0;i<5;i++)for(let j=0;j<7;j++){
+ const x=j*90+5,y=5+i*90;
+ ctx.fillStyle=(i*7+j<2||i*7+j>=32)?"#122b41":traps&1<<(i*7+j-2) && i*7+j>=2 && i*7+j<32?"#ef816f":"#203c58";
+ ctx.fillRect(x+3,y+3,84,84);
+ }
+ ctx.fillStyle="#ffe18d";ctx.fillRect(478,208,44,44);
+ ctx.strokeStyle="#7aedcf";ctx.lineWidth=5;ctx.beginPath();
+ const pts=[[36,40],...route].slice(0,k+1);
+ for(const [x,y] of pts)ctx.lineTo(50+(x-35)*90,50+(y-38)*90);
+ ctx.stroke();const [x,y]=pts.at(-1);ctx.beginPath();ctx.arc(50+(x-35)*90,50+(y-38)*90,17,0,7);ctx.fillStyle="#7aedcf";ctx.fill();
+ statusText("Path length · "+route.length+"\n"+(route.at(-1)?.join()==="40,40"?"Exit reached":"Next turn preview"))
+}
+async function run(){clearInterval(timer);const r=++revision;const result=await data({mask:traps});if(r!==revision)return;route=result;let k=0;draw(0);timer=setInterval(()=>{draw(++k);if(k>=route.length)clearInterval(timer)},200)}
+board.onclick=e=>{const r=board.getBoundingClientRect(),x=Math.floor(((e.clientX-r.left)*640/r.width-5)/90),y=Math.floor(((e.clientY-r.top)*460/r.height-5)/90),i=y*7+x;
+ if(i<2||i>=32||[15,19].includes(i))return;traps^=1<<(i-2);run()};
+$("go").onclick=run;$("reset").onclick=()=>{traps=0;run()};run()
+</script></html>
+

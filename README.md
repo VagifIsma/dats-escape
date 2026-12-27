@@ -2,6 +2,10 @@
 
 A team competition bot that coordinates mice through a maze. It has to route several agents to the exit while predicting where a moving ball could intercept them.
 
+## Interactive demo
+
+Run `python demo.py` and open [the planner](http://127.0.0.1:8784/). Toggle traps around the courier and replay the next route calculated by Arena.plan. The board uses a synthetic turn and the actual competition planner. The preview stops at the end of a single turn, which may be short of the exit.
+
 ```mermaid
 flowchart LR
     Turn --> Map --> Prediction[Ball trajectory] --> Routes --> Moves
